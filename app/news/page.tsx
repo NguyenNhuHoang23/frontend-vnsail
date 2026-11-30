@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import { AiImage } from "@/components/AiImage";
+import { Footer } from "@/components/Footer";
+import { Header } from "@/components/Header";
+import { NewsCatalog } from "@/components/NewsCatalog";
+
+export const metadata: Metadata = {
+  title: "News & Travel Guide — VNSAILS",
+  description:
+    "Ha Long Bay travel guides, cruise news, lifestyle tips, and entertainment stories from VNSAILS.",
+};
+
+export default function NewsPage() {
+  return (
+    <>
+      <Header />
+      <main className="flex-1 bg-white pt-[92px]">
+        <section className="relative overflow-hidden">
+          <div className="absolute inset-0">
+            <AiImage
+              src="/img/destinationBg32.webp"
+              alt=""
+              className="h-full min-h-[280px] w-full"
+            />
+            <div className="absolute inset-0 bg-[#0b1c24]/62" />
+          </div>
+          <div className="relative mx-auto w-[min(1100px,calc(100%-2rem))] py-14 text-center text-white sm:py-20">
+            <p className="text-xs tracking-wide text-white/75 sm:text-sm">
+              <a href="/" className="hover:text-white">
+                Home
+              </a>
+              <span className="mx-2">›</span>
+              News
+            </p>
+            <h1 className="mt-4 font-[family-name:var(--font-display)] text-3xl font-bold sm:text-4xl lg:text-5xl">
+              Travel Guide
+            </h1>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-white/85 sm:text-base">
+              Ha Long Bay, a UNESCO World Heritage Site, is famous for its emerald waters and over
+              1,600 limestone islands. A cruise here offers activities like kayaking, exploring
+              caves, and enjoying local cuisine — a perfect blend of adventure and relaxation.
+            </p>
+          </div>
+        </section>
+
+        <NewsCatalog />
+      </main>
+      <Footer />
+    </>
+  );
+}
