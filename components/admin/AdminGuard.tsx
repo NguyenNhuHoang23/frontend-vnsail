@@ -7,6 +7,7 @@ import {
   CalendarDays,
   Home,
   Info,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   MapPin,
@@ -40,6 +41,7 @@ const navItems = [
   { href: "/admin/bookings", label: "Bookings", icon: CalendarDays, match: "prefix" as const },
   { href: "/admin/contacts", label: "Contacts", icon: Users, match: "prefix" as const },
   { href: "/admin/contact", label: "Contact Us", icon: MessageCircle, match: "prefix" as const },
+  { href: "/admin/password", label: "Change password", icon: KeyRound, match: "prefix" as const },
 ];
 
 function isActive(pathname: string | null, href: string, match: "exact" | "prefix") {

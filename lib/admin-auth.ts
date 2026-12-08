@@ -110,3 +110,34 @@ export async function adminLogout() {
   }
   clearAdminSession();
 }
+
+export async function changeAdminPassword(payload: {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}) {
+  const token = getAdminToken();
+  if (!token) throw new Error("Not authenticated");
+
+  const res = await fetch(`${getApiBaseUrl()}/admin/password`, {
+    method: "PUT",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as ApiErrorBody;
+
+  if (!res.ok) {
+    const fieldError =
+      data.errors?.current_password?.[0] ||
+      data.errors?.password?.[0] ||
+      data.errors?.password_confirmation?.[0];
+    throw new Error(fieldError || data.message || "Failed to change password");
+  }
+
+  return data.message || "Password changed successfully";
+}
