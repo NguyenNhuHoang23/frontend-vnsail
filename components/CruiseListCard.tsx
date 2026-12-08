@@ -45,7 +45,9 @@ export function CruiseListCard({ cruise }: Props) {
         <div className="space-y-2.5">
           <div className="flex items-start justify-between gap-3">
             <h3 className="text-lg leading-snug font-semibold text-brand-deep capitalize">
-              {cruise.name}
+              <a href={href} className="transition hover:text-accent">
+                {cruise.name}
+              </a>
             </h3>
             <div
               className="flex shrink-0 items-center gap-0.5 text-amber-400"

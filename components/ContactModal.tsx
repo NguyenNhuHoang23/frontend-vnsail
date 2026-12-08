@@ -48,6 +48,7 @@ export function ContactModal({ open, onClose }: Props) {
         phone: String(data.get("phone") || "").trim(),
         message: String(data.get("message") || "").trim() || undefined,
         source: "modal",
+        website: String(data.get("website") || ""),
       });
       setSubmitted(true);
       form.reset();
@@ -102,6 +103,13 @@ export function ContactModal({ open, onClose }: Props) {
           </div>
         ) : (
           <form className="mt-6 space-y-3" onSubmit={(e) => void onSubmit(e)}>
+            <input
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              className="absolute -left-[9999px] h-0 w-0 opacity-0"
+            />
             <input
               name="name"
               required

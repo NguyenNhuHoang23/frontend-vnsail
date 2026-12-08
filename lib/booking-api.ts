@@ -33,6 +33,7 @@ export type Booking = {
   messenger: string | null;
   total_price: number | null;
   status: "pending" | "contacted" | "confirmed" | "cancelled" | string;
+  type?: "booking" | "check" | string;
   payment_method?: string | null;
   payment_ref?: string | null;
   payment_txn_no?: string | null;
@@ -66,6 +67,7 @@ export type BookingPayload = {
   dropoff_address: string;
   messenger?: string;
   total_price?: number;
+  website?: string;
 };
 
 export type BookingListResponse = {
@@ -111,6 +113,26 @@ export async function checkoutBooking(payload: BookingPayload) {
     amount_usd?: number;
     amount_vnd?: number;
   };
+}
+
+export async function checkTourBooking(payload: BookingPayload) {
+  const res = await fetch(`${getApiBaseUrl()}/bookings/check`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  const data = (await res.json().catch(() => ({}))) as {
+    message?: string;
+    booking?: Booking;
+  } & ApiErrorBody;
+  if (res.status === 429) {
+    throw new Error(data.message || "Too many requests. Please wait a few minutes and try again.");
+  }
+  if (!res.ok) throw new Error(parseError(data, "Unable to submit check tour request"));
+  return data;
 }
 
 /** @deprecated Use checkoutBooking — booking is created after OnePay success */
@@ -194,4 +216,23 @@ export async function updateBookingStatus(
       body: JSON.stringify({ status }),
     },
   );
+}
+
+export async function deleteBooking(id: number) {
+  return adminFetch<{ message: string }>(`/admin/bookings/${id}`, {
+    method: "DELETE",
+  });
+}
+
+export async function deleteBookings(ids: number[]) {
+  return adminFetch<{ message: string; deleted: number }>("/admin/bookings/delete-many", {
+    method: "POST",
+    body: JSON.stringify({ ids }),
+  });
+}
+
+export async function deleteAllBookings() {
+  return adminFetch<{ message: string; deleted: number }>("/admin/bookings/all", {
+    method: "DELETE",
+  });
 }

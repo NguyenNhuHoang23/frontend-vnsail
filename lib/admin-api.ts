@@ -38,6 +38,7 @@ export type Tour = {
   overview: string | null;
   cover_image: string | null;
   gallery_images: string[];
+  map_image: string | null;
   amenities: string[];
   types: string[];
   activities: string[];
@@ -101,7 +102,14 @@ async function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
 
 export async function uploadTourImages(
   files: File[],
-  folder: "tours" | "categories" | "news" | "destinations" | "home" | "about" = "tours",
+  folder:
+    | "tours"
+    | "categories"
+    | "news"
+    | "destinations"
+    | "home"
+    | "about"
+    | "contact" = "tours",
 ) {
   if (!files.length) return [] as string[];
   const body = new FormData();
@@ -170,6 +178,7 @@ export function emptyTourPayload(): TourPayload {
     overview: "",
     cover_image: null,
     gallery_images: [],
+    map_image: null,
     amenities: [],
     types: ["Family"],
     activities: [],
@@ -213,6 +222,7 @@ export function tourToPayload(tour: Tour): TourPayload {
     overview: tour.overview,
     cover_image: tour.cover_image || null,
     gallery_images: tour.gallery_images || [],
+    map_image: tour.map_image || null,
     amenities: tour.amenities || [],
     types: tour.types || [],
     activities: tour.activities || [],

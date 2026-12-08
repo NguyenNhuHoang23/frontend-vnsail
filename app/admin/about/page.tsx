@@ -177,15 +177,59 @@ export default function AdminAboutPage() {
                 onChange={(e) => patch({ hero_subtitle: e.target.value })}
                 placeholder="Hero subtitle"
               />
-              <ImageField
-                label="Hero image"
-                src={form.hero_image}
-                uploading={uploading}
-                onUpload={(files) =>
-                  void uploadImage(files, (url) => patch({ hero_image: url }))
-                }
-                onClear={() => patch({ hero_image: null })}
-              />
+
+              <div>
+                <p className="mb-1.5 text-sm font-semibold text-brand-deep">Hero media</p>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { value: "image", label: "Image" },
+                      { value: "video", label: "YouTube video" },
+                    ] as const
+                  ).map((option) => {
+                    const active = form.hero_media_type === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => patch({ hero_media_type: option.value })}
+                        className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${
+                          active
+                            ? "border-accent bg-[#dff3f2] text-accent"
+                            : "border-[var(--line)] text-muted hover:border-accent hover:text-accent"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {form.hero_media_type === "video" ? (
+                <label className="block text-sm">
+                  <span className="mb-1.5 block font-semibold text-brand-deep">YouTube link</span>
+                  <input
+                    className={inputClass}
+                    value={form.hero_video_url || ""}
+                    onChange={(e) => patch({ hero_video_url: e.target.value || null })}
+                    placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                  />
+                  <span className="mt-1.5 block text-xs text-muted">
+                    Paste a full YouTube URL. It will show in the first media block on About Us.
+                  </span>
+                </label>
+              ) : (
+                <ImageField
+                  label="Hero image"
+                  src={form.hero_image}
+                  uploading={uploading}
+                  onUpload={(files) =>
+                    void uploadImage(files, (url) => patch({ hero_image: url }))
+                  }
+                  onClear={() => patch({ hero_image: null })}
+                />
+              )}
             </div>
           </section>
 

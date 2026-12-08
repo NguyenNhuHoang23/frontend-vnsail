@@ -10,11 +10,13 @@ export type CatalogTour = CruiseTour & {
   slug: string;
   cover_image: string | null;
   gallery_images: string[];
+  facilities: string[];
 };
 
 export type DetailTour = CruiseDetail & {
   cover_image: string | null;
   gallery_images: string[];
+  map_image: string | null;
   available_seats: number;
 };
 
@@ -85,6 +87,7 @@ export function mapPublicTourToCatalog(tour: PublicTour): CatalogTour {
     slug: tour.slug,
     cover_image: tour.cover_image || null,
     gallery_images: asStringArray(tour.gallery_images),
+    facilities: asStringArray(tour.facilities),
   };
 }
 
@@ -154,6 +157,7 @@ export function mapPublicTourToDetail(tour: PublicTour): DetailTour {
     faqs: asFaqs(tour.faqs),
     cover_image: tour.cover_image || null,
     gallery_images: asStringArray(tour.gallery_images),
+    map_image: tour.map_image || null,
   };
 }
 

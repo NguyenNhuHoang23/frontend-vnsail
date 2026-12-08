@@ -35,11 +35,15 @@ export type AboutGallery = {
   images?: string[];
 };
 
+export type AboutHeroMediaType = "image" | "video";
+
 export type AboutSettings = {
   id: number;
   hero_title: string | null;
   hero_subtitle: string | null;
   hero_image: string | null;
+  hero_media_type: AboutHeroMediaType | string | null;
+  hero_video_url: string | null;
   about_block: AboutTextBlock;
   love_block: AboutTextBlock;
   mission: AboutTextBlock;
@@ -57,6 +61,8 @@ export type AboutPayload = {
   hero_title: string;
   hero_subtitle: string;
   hero_image: string | null;
+  hero_media_type: AboutHeroMediaType;
+  hero_video_url: string | null;
   about_block: AboutTextBlock;
   love_block: AboutTextBlock;
   mission: AboutTextBlock;
@@ -103,6 +109,8 @@ export const defaultAboutSettings: AboutSettings = {
   hero_title: "We are VNSAILS",
   hero_subtitle: "Unlock the Magic of Halong Bay We Guide the Way!",
   hero_image: "/img/destinationBg32.webp",
+  hero_media_type: "image",
+  hero_video_url: null,
   about_block: {
     title: "About us",
     badge: "All VNSAILS About",
@@ -167,11 +175,36 @@ export function aboutImageUrl(path: string | null | undefined, fallback = "") {
   return getMediaUrl(path) || path;
 }
 
+export function parseYouTubeVideoId(url: string | null | undefined): string | null {
+  const value = (url || "").trim();
+  if (!value) return null;
+
+  const patterns = [
+    /(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i,
+    /^([A-Za-z0-9_-]{11})$/,
+  ];
+
+  for (const pattern of patterns) {
+    const match = value.match(pattern);
+    if (match?.[1]) return match[1];
+  }
+
+  return null;
+}
+
+export function youtubeEmbedSrc(url: string | null | undefined): string | null {
+  const id = parseYouTubeVideoId(url);
+  if (!id) return null;
+  return `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1`;
+}
+
 export function aboutToPayload(about: AboutSettings): AboutPayload {
   return {
     hero_title: about.hero_title || "",
     hero_subtitle: about.hero_subtitle || "",
     hero_image: about.hero_image,
+    hero_media_type: about.hero_media_type === "video" ? "video" : "image",
+    hero_video_url: about.hero_video_url || null,
     about_block: {
       title: about.about_block?.title || "",
       badge: about.about_block?.badge || "",

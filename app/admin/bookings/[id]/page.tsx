@@ -144,6 +144,20 @@ export default function AdminBookingDetailPage() {
                     </dd>
                   </div>
                   <div>
+                    <dt className="text-muted">Type</dt>
+                    <dd>
+                      <span
+                        className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase ${
+                          booking.type === "check"
+                            ? "bg-sky-50 text-sky-700"
+                            : "bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
+                        {booking.type === "check" ? "check" : "booking"}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
                     <dt className="text-muted">Payment</dt>
                     <dd className="capitalize">
                       {booking.payment_method || "—"}

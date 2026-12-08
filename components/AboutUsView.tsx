@@ -19,6 +19,7 @@ import {
   aboutImageUrl,
   defaultAboutSettings,
   fetchPublicAbout,
+  youtubeEmbedSrc,
   type AboutSettings,
 } from "@/lib/about-api";
 import {
@@ -126,17 +127,28 @@ export function AboutUsView() {
             </h1>
           </ScrollReveal>
           <ScrollReveal delay={120}>
-            <p className="mx-auto mt-4 max-w-xl font-[family-name:var(--font-script)] text-2xl text-brand-deep/70 sm:text-3xl">
+            <p className="mx-auto mt-4 max-w-2xl font-[family-name:var(--font-display)] text-xl font-medium leading-relaxed tracking-[0.01em] text-brand-deep/70 sm:text-[1.65rem]">
               {about.hero_subtitle}
             </p>
           </ScrollReveal>
           <ScrollReveal delay={220} variant="scale" className="mt-10">
-            <div className="relative mx-auto overflow-hidden rounded-2xl">
-              <AiImage
-                src={aboutImageUrl(about.hero_image, "/img/destinationBg32.webp")}
-                alt="Ha Long Bay limestone islands"
-                className="aspect-[16/9] w-full"
-              />
+            <div className="relative mx-auto overflow-hidden rounded-2xl bg-[#0b1d24]">
+              {about.hero_media_type === "video" &&
+              youtubeEmbedSrc(about.hero_video_url) ? (
+                <iframe
+                  src={youtubeEmbedSrc(about.hero_video_url) || undefined}
+                  title={about.hero_title || "About Us video"}
+                  className="aspect-[16/9] w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  allowFullScreen
+                />
+              ) : (
+                <AiImage
+                  src={aboutImageUrl(about.hero_image, "/img/destinationBg32.webp")}
+                  alt="Ha Long Bay limestone islands"
+                  className="aspect-[16/9] w-full"
+                />
+              )}
             </div>
           </ScrollReveal>
         </div>
@@ -168,7 +180,7 @@ export function AboutUsView() {
             </ScrollReveal>
             <ScrollReveal variant="right" delay={120}>
               <div className="lg:pl-4">
-                <h2 className="font-[family-name:var(--font-script)] text-5xl text-[#e8845a] sm:text-6xl">
+                <h2 className="font-[family-name:var(--font-display)] text-4xl font-medium tracking-[-0.01em] text-[#e8845a] sm:text-[2.75rem]">
                   {about.about_block?.title || "About us"}
                 </h2>
                 {(about.about_block?.paragraphs || []).map((p) => (
@@ -186,7 +198,7 @@ export function AboutUsView() {
           <div className="grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
             <ScrollReveal variant="left" className="order-2 lg:order-1">
               <div className="lg:pr-4">
-                <h2 className="font-[family-name:var(--font-script)] text-5xl text-[#e8845a] sm:text-6xl">
+                <h2 className="font-[family-name:var(--font-display)] text-4xl font-medium tracking-[-0.01em] text-[#e8845a] sm:text-[2.75rem]">
                   {about.love_block?.title || "We love what we do!"}
                 </h2>
                 {(about.love_block?.paragraphs || []).map((p) => (
@@ -274,7 +286,7 @@ export function AboutUsView() {
                 <img
                   src="/img/logo.png"
                   alt="VNSAILS"
-                  className="mx-auto h-16 w-auto object-contain"
+                  className="mx-auto h-20 w-auto object-contain"
                 />
                 <p className="mt-4 text-sm text-muted">
                   {about.why?.center_text || "Trusted local experts for Ha Long Bay cruises"}
@@ -354,7 +366,7 @@ export function AboutUsView() {
         <div className="relative mx-auto grid w-[min(1100px,calc(100%-2rem))] items-center gap-10 lg:grid-cols-2">
           <ScrollReveal variant="left">
             <div>
-              <h2 className="font-[family-name:var(--font-script)] text-[clamp(2.4rem,5vw,3.6rem)] leading-tight text-[#e8845a]">
+              <h2 className="font-[family-name:var(--font-display)] text-[clamp(2rem,4vw,3rem)] font-medium leading-snug tracking-[-0.01em] text-[#e8845a]">
                 {about.memory?.title}
               </h2>
               {(about.memory?.paragraphs || []).map((p) => (

@@ -33,11 +33,13 @@ import { AiImage } from "@/components/AiImage";
 import { CruiseCard } from "@/components/CruiseCard";
 import type { CruiseDetail } from "@/data/cruise-detail";
 import { cruiseImage } from "@/data/home";
-import { checkoutBooking } from "@/lib/booking-api";
+import { getMediaUrl } from "@/lib/admin-api";
+import { checkTourBooking, checkoutBooking } from "@/lib/booking-api";
 import type { DetailTour } from "@/lib/tours-api";
 
 type CruiseView = CruiseDetail & {
   available_seats?: number;
+  map_image?: string | null;
 };
 
 type Props = {
@@ -145,9 +147,12 @@ export function CruiseDetailView({ cruise, related }: Props) {
   const [paxOpen, setPaxOpen] = useState(false);
   const [stepsPinned, setStepsPinned] = useState(false);
   const [submittingBooking, setSubmittingBooking] = useState(false);
+  const [submittingAction, setSubmittingAction] = useState<"pay" | "check" | null>(null);
   const [bookingError, setBookingError] = useState("");
+  const [checkSuccess, setCheckSuccess] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
   const galleryScrollerRef = useRef<HTMLDivElement>(null);
   const bookingSentinelRef = useRef<HTMLDivElement>(null);
   const step3FormRef = useRef<HTMLFormElement>(null);
@@ -278,6 +283,20 @@ export function CruiseDetailView({ cruise, related }: Props) {
   }, [paxOpen]);
 
   useEffect(() => {
+    if (!mapOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMapOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mapOpen]);
+
+  useEffect(() => {
     const el = galleryScrollerRef.current;
     if (!el) return;
 
@@ -344,6 +363,45 @@ export function CruiseDetailView({ cruise, related }: Props) {
   const seatsNeeded = paxCounts.adult + paxCounts.child;
   const tourClosed = availableSeats <= 0;
 
+  const buildBookingPayload = () => {
+    const rooms = cruise.rooms
+      .filter((r) => (roomQty[r.id] ?? 0) > 0)
+      .map((r) => ({
+        id: r.id,
+        name: r.name,
+        qty: roomQty[r.id] ?? 0,
+        pax: r.pax,
+        price: r.price,
+      }));
+    const tourId = Number.parseInt(String(cruise.id), 10);
+
+    return {
+      tour_id: Number.isFinite(tourId) ? tourId : undefined,
+      tour_slug: cruise.slug,
+      tour_name: cruise.name,
+      tour_option: tourLabel,
+      rooms,
+      name: contactForm.name.trim(),
+      email: contactForm.email.trim(),
+      phone: contactForm.phone.trim(),
+      adults: paxCounts.adult,
+      children: paxCounts.child,
+      infants: paxCounts.infant,
+      pax_label: paxLabel,
+      pickup: contactForm.pickup,
+      departure_date: contactForm.departureDate,
+      pickup_bus: contactForm.pickupBus,
+      pickup_address: contactForm.pickupAddress,
+      dropoff: contactForm.dropoff,
+      end_date: contactForm.endDate,
+      dropoff_bus: contactForm.dropoffBus,
+      dropoff_address: contactForm.dropoffAddress,
+      messenger: contactForm.messenger.trim() || undefined,
+      total_price: totalPrice,
+      website: "",
+    };
+  };
+
   const submitBooking = async () => {
     if (submittingBooking) return;
     if (tourClosed) {
@@ -358,50 +416,45 @@ export function CruiseDetailView({ cruise, related }: Props) {
       return;
     }
 
-    const rooms = cruise.rooms
-      .filter((r) => (roomQty[r.id] ?? 0) > 0)
-      .map((r) => ({
-        id: r.id,
-        name: r.name,
-        qty: roomQty[r.id] ?? 0,
-        pax: r.pax,
-        price: r.price,
-      }));
-
     setSubmittingBooking(true);
+    setSubmittingAction("pay");
     setBookingError("");
+    setCheckSuccess("");
     try {
-      const tourId = Number.parseInt(String(cruise.id), 10);
-      const checkout = await checkoutBooking({
-        tour_id: Number.isFinite(tourId) ? tourId : undefined,
-        tour_slug: cruise.slug,
-        tour_name: cruise.name,
-        tour_option: tourLabel,
-        rooms,
-        name: contactForm.name.trim(),
-        email: contactForm.email.trim(),
-        phone: contactForm.phone.trim(),
-        adults: paxCounts.adult,
-        children: paxCounts.child,
-        infants: paxCounts.infant,
-        pax_label: paxLabel,
-        pickup: contactForm.pickup,
-        departure_date: contactForm.departureDate,
-        pickup_bus: contactForm.pickupBus,
-        pickup_address: contactForm.pickupAddress,
-        dropoff: contactForm.dropoff,
-        end_date: contactForm.endDate,
-        dropoff_bus: contactForm.dropoffBus,
-        dropoff_address: contactForm.dropoffAddress,
-        messenger: contactForm.messenger.trim() || undefined,
-        total_price: totalPrice,
-      });
+      const checkout = await checkoutBooking(buildBookingPayload());
       window.location.href = checkout.payment_url;
     } catch (err) {
       setBookingError(err instanceof Error ? err.message : "Unable to start payment");
       setTab("booking");
       setBookingStep(3);
       setSubmittingBooking(false);
+      setSubmittingAction(null);
+    }
+  };
+
+  const submitCheckTour = async () => {
+    if (submittingBooking) return;
+    if (!validateContactForm()) return;
+
+    setSubmittingBooking(true);
+    setSubmittingAction("check");
+    setBookingError("");
+    setCheckSuccess("");
+    try {
+      await checkTourBooking(buildBookingPayload());
+      setCheckSuccess(
+        "Check tour request sent. We emailed you a confirmation and our team will contact you soon.",
+      );
+      setBookingStep(4);
+    } catch (err) {
+      setBookingError(
+        err instanceof Error ? err.message : "Unable to submit check tour request",
+      );
+      setTab("booking");
+      setBookingStep(3);
+    } finally {
+      setSubmittingBooking(false);
+      setSubmittingAction(null);
     }
   };
 
@@ -646,7 +699,8 @@ export function CruiseDetailView({ cruise, related }: Props) {
               <div className="mt-7 flex justify-end">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-bold text-white"
+                  onClick={() => setMapOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-105"
                 >
                   View cruise travel map
                   <ChevronRight className="h-4 w-4" />
@@ -1418,18 +1472,33 @@ export function CruiseDetailView({ cruise, related }: Props) {
                       {bookingError}
                     </p>
                   ) : null}
+                  {checkSuccess ? (
+                    <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+                      {checkSuccess}
+                    </p>
+                  ) : null}
 
-                  <button
-                    type="submit"
-                    disabled={submittingBooking || tourClosed}
-                    className="btn-accent px-6 py-3 text-sm disabled:opacity-70"
-                  >
-                    {tourClosed
-                      ? "Tour closed"
-                      : submittingBooking
-                        ? "Redirecting to OnePay…"
-                        : "Pay with OnePay"}
-                  </button>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <button
+                      type="button"
+                      disabled={submittingBooking}
+                      onClick={() => void submitCheckTour()}
+                      className="rounded-xl border border-accent px-6 py-3 text-sm font-bold text-accent transition hover:bg-accent/10 disabled:opacity-70"
+                    >
+                      {submittingAction === "check" ? "Sending check request…" : "Check tour"}
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submittingBooking || tourClosed}
+                      className="btn-accent px-6 py-3 text-sm disabled:opacity-70"
+                    >
+                      {tourClosed
+                        ? "Tour closed"
+                        : submittingAction === "pay"
+                          ? "Redirecting to OnePay…"
+                          : "Pay with OnePay"}
+                    </button>
+                  </div>
                 </div>
               </form>
             </div>
@@ -1531,24 +1600,45 @@ export function CruiseDetailView({ cruise, related }: Props) {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => void submitBooking()}
-                  disabled={submittingBooking || bookingStep >= 4 || tourClosed}
-                  className="w-full rounded-xl bg-accent py-3.5 text-sm font-bold text-white transition hover:bg-accent-hover disabled:opacity-70"
-                >
-                  {tourClosed
-                    ? "Tour closed"
-                    : submittingBooking
-                      ? "Redirecting to OnePay…"
-                      : bookingStep >= 4
-                        ? "Payment completed"
-                        : "Pay with OnePay"}
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => void submitCheckTour()}
+                    disabled={submittingBooking || Boolean(checkSuccess)}
+                    className="w-full rounded-xl border border-accent bg-white py-3.5 text-sm font-bold text-accent transition hover:bg-accent/10 disabled:opacity-70"
+                  >
+                    {submittingAction === "check"
+                      ? "Sending check request…"
+                      : checkSuccess
+                        ? "Check request sent"
+                        : "Check tour"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void submitBooking()}
+                    disabled={
+                      submittingBooking ||
+                      tourClosed ||
+                      (bookingStep >= 4 && !checkSuccess)
+                    }
+                    className="w-full rounded-xl bg-accent py-3.5 text-sm font-bold text-white transition hover:bg-accent-hover disabled:opacity-70"
+                  >
+                    {tourClosed
+                      ? "Tour closed"
+                      : submittingAction === "pay"
+                        ? "Redirecting to OnePay…"
+                        : bookingStep >= 4 && !checkSuccess
+                          ? "Payment completed"
+                          : "Pay with OnePay"}
+                  </button>
+                </div>
                 {bookingError ? (
                   <p className="text-center text-xs font-semibold text-red-500">{bookingError}</p>
                 ) : null}
-                {bookingStep >= 4 && (
+                {checkSuccess ? (
+                  <p className="text-center text-xs font-semibold text-accent">{checkSuccess}</p>
+                ) : null}
+                {bookingStep >= 4 && !checkSuccess && (
                   <p className="text-center text-xs font-semibold text-accent">
                     Payment completed — your booking is confirmed.
                   </p>
@@ -1627,6 +1717,58 @@ export function CruiseDetailView({ cruise, related }: Props) {
                 <AiImage src={src} alt="" className="aspect-square w-full" />
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {mapOpen && (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[1px] sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="View cruise travel map"
+          onClick={() => setMapOpen(false)}
+        >
+          <div
+            className="relative w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-[0_24px_80px_rgba(0,0,0,0.35)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative border-b border-[var(--line)] px-5 py-4 sm:px-6">
+              <h3 className="pr-10 text-center font-[family-name:var(--font-display)] text-lg font-bold text-brand-deep sm:text-xl">
+                View cruise travel map
+              </h3>
+              <button
+                type="button"
+                onClick={() => setMapOpen(false)}
+                className="absolute top-1/2 right-4 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-lg text-brand-deep transition hover:bg-[#f4f7f8]"
+                aria-label="Close travel map"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="max-h-[min(78vh,820px)] overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+              {"map_image" in cruise && cruise.map_image ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={getMediaUrl(cruise.map_image)}
+                  alt={`${cruise.name} travel map`}
+                  className="mx-auto w-full rounded-xl object-contain"
+                />
+              ) : (
+                <div className="grid min-h-[220px] place-items-center rounded-xl border border-dashed border-[var(--line)] bg-[#f7fbfc] px-6 text-center text-sm text-muted">
+                  Travel map image has not been uploaded for this tour yet.
+                </div>
+              )}
+
+              <div className="mt-4 flex items-start gap-2.5 text-sm text-brand-deep sm:text-[15px]">
+                <Route className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                <p>
+                  <span className="font-semibold">Sea route:</span>{" "}
+                  {cruise.seaRoute || "—"}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       )}

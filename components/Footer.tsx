@@ -3,7 +3,8 @@
 import { FormEvent, useMemo, useState } from "react";
 import { ChevronDown, Loader2, Mail, MapPin, Phone } from "lucide-react";
 import { useContactSettings } from "@/components/ContactProvider";
-import { telHref } from "@/lib/contact-api";
+import { getMediaUrl } from "@/lib/admin-api";
+import { defaultPaymentMethods, telHref } from "@/lib/contact-api";
 import { createContactSubmission } from "@/lib/contact-submissions-api";
 
 const primaryLinks = [
@@ -16,7 +17,7 @@ const primaryLinks = [
 const secondaryLinks = [
   { label: "About Us", href: "/about-us" },
   { label: "All Cruise", href: "/cruise-tours" },
-  { label: "Blog", href: "/news" },
+  { label: "News", href: "/news" },
 ] as const;
 
 const partnerLinks = [
@@ -25,25 +26,15 @@ const partnerLinks = [
   "As an Affiliate Partner",
 ] as const;
 
-const payMethods = [
-  "PayPal",
-  "Mastercard",
-  "Visa",
-  "Amex",
-  "Discover",
-  "JCB",
-  "UnionPay",
-  "G Pay",
-  "Apple Pay",
-  "Klarna",
-] as const;
-
 const fieldClass =
   "h-11 w-full rounded-md border border-white/20 bg-[#2a5558] px-3 text-sm text-white outline-none placeholder:text-white/55 focus:border-accent";
 
 export function Footer() {
   const { contact } = useContactSettings();
   const offices = contact.offices?.length ? contact.offices : [];
+  const payMethods = contact.payment_methods?.length
+    ? contact.payment_methods
+    : defaultPaymentMethods;
   const [city, setCity] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -63,6 +54,7 @@ export function Footer() {
         phone: String(data.get("phone") || "").trim(),
         message: String(data.get("message") || "").trim() || undefined,
         source: "footer",
+        website: String(data.get("website") || ""),
       });
       setSubmitted(true);
       form.reset();
@@ -108,7 +100,7 @@ export function Footer() {
             <img
               src="/img/logo.png"
               alt="VNSAILS"
-              className="h-[72px] w-auto object-contain brightness-0 invert"
+              className="h-[96px] w-auto object-contain brightness-0 invert"
             />
             <span className="mt-1 text-[11px] font-bold tracking-[0.22em] text-white/85 uppercase">
               Vietnam Yachting & Cruises
@@ -199,14 +191,27 @@ export function Footer() {
               Ways You Can Pay
             </h3>
             <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
-              {payMethods.map((method) => (
-                <span
-                  key={method}
-                  className="grid h-9 place-items-center rounded-md border border-white/15 bg-white px-1 text-center text-[10px] font-bold tracking-wide text-[#1c2b33]"
-                >
-                  {method}
-                </span>
-              ))}
+              {payMethods.map((method, index) => {
+                const src = method.image_url ? getMediaUrl(method.image_url) : "";
+                return (
+                  <span
+                    key={`${method.name}-${index}`}
+                    title={method.name}
+                    className="grid h-9 place-items-center rounded-md border border-white/15 bg-white px-1.5 text-center text-[10px] font-bold tracking-wide text-[#1c2b33]"
+                  >
+                    {src ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={src}
+                        alt={method.name}
+                        className="max-h-6 max-w-full object-contain"
+                      />
+                    ) : (
+                      method.name
+                    )}
+                  </span>
+                );
+              })}
             </div>
           </div>
 
@@ -220,6 +225,13 @@ export function Footer() {
               </div>
             ) : (
               <form className="mt-4 space-y-3" onSubmit={(e) => void onContactSubmit(e)}>
+                <input
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="absolute -left-[9999px] h-0 w-0 opacity-0"
+                />
                 <input name="name" placeholder="Name" className={fieldClass} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input

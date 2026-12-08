@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CalendarDays, Home, Info, KeyRound, MapPin, MessageCircle, Newspaper, Ship, Tags, Users } from "lucide-react";
+import { CalendarDays, Home, Info, KeyRound, MapPin, MessageCircle, Newspaper, Ship, Tags } from "lucide-react";
 import { AdminGuard } from "@/components/admin/AdminGuard";
 
 const cards = [
@@ -60,13 +60,6 @@ const cards = [
     hint: "Tour booking requests",
     icon: CalendarDays,
     href: "/admin/bookings",
-  },
-  {
-    title: "Contacts",
-    value: "List",
-    hint: "Contact form submissions",
-    icon: Users,
-    href: "/admin/contacts",
   },
   {
     title: "Change password",

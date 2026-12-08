@@ -179,6 +179,17 @@ export default function AdminTourDetailPage() {
               {tour.overview && (
                 <p className="mt-4 text-sm leading-relaxed text-muted">{tour.overview}</p>
               )}
+              {tour.map_image && (
+                <div className="mt-4">
+                  <p className="mb-2 text-sm font-semibold text-brand-deep">Travel map</p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={getMediaUrl(tour.map_image)}
+                    alt="Cruise travel map"
+                    className="max-h-72 w-full rounded-xl border border-[var(--line)] object-contain bg-[#f7fbfc]"
+                  />
+                </div>
+              )}
             </Section>
 
             {(tour.gallery_images?.length || 0) > 0 && (

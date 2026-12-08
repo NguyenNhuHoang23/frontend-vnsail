@@ -10,6 +10,11 @@ export type ContactOffice = {
   addresses: ContactAddress[];
 };
 
+export type PaymentMethod = {
+  name: string;
+  image_url: string | null;
+};
+
 export type ContactSettings = {
   id: number;
   phone: string | null;
@@ -20,6 +25,7 @@ export type ContactSettings = {
   instagram_url: string | null;
   tiktok_url: string | null;
   offices: ContactOffice[];
+  payment_methods: PaymentMethod[];
   created_at?: string;
   updated_at?: string;
 };
@@ -33,7 +39,21 @@ export type ContactPayload = {
   instagram_url: string;
   tiktok_url: string;
   offices: ContactOffice[];
+  payment_methods: PaymentMethod[];
 };
+
+export const defaultPaymentMethods: PaymentMethod[] = [
+  { name: "PayPal", image_url: null },
+  { name: "Mastercard", image_url: null },
+  { name: "Visa", image_url: null },
+  { name: "Amex", image_url: null },
+  { name: "Discover", image_url: null },
+  { name: "JCB", image_url: null },
+  { name: "UnionPay", image_url: null },
+  { name: "G Pay", image_url: null },
+  { name: "Apple Pay", image_url: null },
+  { name: "Klarna", image_url: null },
+];
 
 type ApiErrorBody = {
   message?: string;
@@ -98,6 +118,7 @@ export const defaultContactSettings: ContactSettings = {
       ],
     },
   ],
+  payment_methods: defaultPaymentMethods,
 };
 
 export function contactToPayload(contact: ContactSettings): ContactPayload {
@@ -125,6 +146,12 @@ export function contactToPayload(contact: ContactSettings): ContactPayload {
             addresses: [{ line: "", phone: "" }],
           },
         ],
+    payment_methods: contact.payment_methods?.length
+      ? contact.payment_methods.map((m) => ({
+          name: m.name || "",
+          image_url: m.image_url || null,
+        }))
+      : defaultPaymentMethods.map((m) => ({ ...m })),
   };
 }
 

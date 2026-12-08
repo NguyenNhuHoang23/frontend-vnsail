@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
   ChevronDown,
-  Globe,
-  Grid3x3,
   Heart,
   Menu,
   MessageSquare,
@@ -89,12 +87,12 @@ export function Header() {
           : "site-header--overlay bg-transparent shadow-none"
       }`}
     >
-      <div className="site-header__bar mx-auto flex h-[92px] w-[min(1240px,calc(100%-2rem))] items-center justify-between gap-3">
+      <div className="site-header__bar mx-auto flex h-[108px] w-[min(1240px,calc(100%-2rem))] items-center justify-between gap-3">
         <a href="/" className="shrink-0">
           <img
             src="/img/logo.png"
             alt="VNSAILS — Vietnam Yachting & Cruises"
-            className={`h-[80px] w-auto object-contain transition ${
+            className={`h-[96px] w-auto object-contain transition ${
               solid ? "" : "drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
             }`}
           />
@@ -152,20 +150,6 @@ export function Header() {
           <div className="flex items-center gap-0.5">
             <button
               type="button"
-              className={`grid h-9 w-9 place-items-center transition ${iconText}`}
-              aria-label="Apps"
-            >
-              <Grid3x3 className="h-[18px] w-[18px]" strokeWidth={1.8} />
-            </button>
-            <button
-              type="button"
-              className={`grid h-9 w-9 place-items-center transition ${iconText}`}
-              aria-label="Language"
-            >
-              <Globe className="h-[18px] w-[18px]" strokeWidth={1.8} />
-            </button>
-            <button
-              type="button"
               className={`inline-flex h-9 items-center gap-1.5 px-2 text-[13px] font-semibold transition ${iconText}`}
               aria-label="Wishlist"
             >
@@ -188,7 +172,8 @@ export function Header() {
           className={`grid h-10 w-10 place-items-center rounded-full transition lg:hidden ${
             solid ? "text-[#1c2b33]" : ""
           }`}
-          aria-label="Menu"
+          aria-label={open ? "Close menu" : "Open menu"}
+          aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
           {open ? <X className="h-6 w-6" strokeWidth={2} /> : <Menu className="h-6 w-6" strokeWidth={2} />}

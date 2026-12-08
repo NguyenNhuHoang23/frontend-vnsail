@@ -16,7 +16,6 @@ import {
   Newspaper,
   Ship,
   Tags,
-  Users,
   X,
 } from "lucide-react";
 import {
@@ -39,7 +38,6 @@ const navItems = [
   { href: "/admin/destinations", label: "Destinations", icon: MapPin, match: "prefix" as const },
   { href: "/admin/news", label: "News", icon: Newspaper, match: "prefix" as const },
   { href: "/admin/bookings", label: "Bookings", icon: CalendarDays, match: "prefix" as const },
-  { href: "/admin/contacts", label: "Contacts", icon: Users, match: "prefix" as const },
   { href: "/admin/contact", label: "Contact Us", icon: MessageCircle, match: "prefix" as const },
   { href: "/admin/password", label: "Change password", icon: KeyRound, match: "prefix" as const },
 ];

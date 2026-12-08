@@ -1,15 +1,17 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { AdminGuard } from "@/components/admin/AdminGuard";
 import { useToast } from "@/components/admin/ToastProvider";
+import { getMediaUrl, uploadTourImages } from "@/lib/admin-api";
 import {
   contactToPayload,
   getAdminContact,
   updateContact,
   type ContactOffice,
   type ContactPayload,
+  type PaymentMethod,
 } from "@/lib/contact-api";
 
 const inputClass =
@@ -20,6 +22,7 @@ export default function AdminContactPage() {
   const [form, setForm] = useState<ContactPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -81,6 +84,60 @@ export default function AdminContactPage() {
     });
   };
 
+  const updatePaymentMethod = (index: number, next: PaymentMethod) => {
+    setForm((prev) => {
+      if (!prev) return prev;
+      const payment_methods = [...prev.payment_methods];
+      payment_methods[index] = next;
+      return { ...prev, payment_methods };
+    });
+  };
+
+  const addPaymentMethod = () => {
+    setForm((prev) =>
+      prev
+        ? {
+            ...prev,
+            payment_methods: [...prev.payment_methods, { name: "", image_url: null }],
+          }
+        : prev,
+    );
+  };
+
+  const removePaymentMethod = (index: number) => {
+    setForm((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        payment_methods: prev.payment_methods.filter((_, i) => i !== index),
+      };
+    });
+  };
+
+  const uploadPaymentImage = async (index: number, files: FileList | null) => {
+    if (!files?.[0]) return;
+    setUploadingIndex(index);
+    try {
+      const urls = await uploadTourImages([files[0]], "contact");
+      if (urls[0]) {
+        setForm((prev) => {
+          if (!prev) return prev;
+          const payment_methods = [...prev.payment_methods];
+          payment_methods[index] = {
+            ...payment_methods[index],
+            image_url: urls[0],
+          };
+          return { ...prev, payment_methods };
+        });
+        toast.success("Payment logo uploaded");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploadingIndex(null);
+    }
+  };
+
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!form) return;
@@ -107,6 +164,12 @@ export default function AdminContactPage() {
               .filter((a) => a.line),
           }))
           .filter((o) => o.city),
+        payment_methods: form.payment_methods
+          .map((m) => ({
+            name: m.name.trim(),
+            image_url: (m.image_url || "").trim() || null,
+          }))
+          .filter((m) => m.name),
       };
       const res = await updateContact(payload);
       setForm(contactToPayload(res.contact));
@@ -127,7 +190,7 @@ export default function AdminContactPage() {
             Contact Us
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Phone, WhatsApp, Zalo, email, offices and social links
+            Phone, WhatsApp, Zalo, email, offices, payment logos and social links
           </p>
         </div>
 
@@ -324,6 +387,86 @@ export default function AdminContactPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-[var(--line)] bg-white p-5 shadow-[0_8px_24px_rgba(13,58,77,0.05)]">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-bold text-brand-deep">Ways You Can Pay</h2>
+                  <p className="mt-1 text-xs text-muted">
+                    Upload logos shown in the footer. Without an image, the name is shown as text.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={addPaymentMethod}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-accent"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add method
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {form.payment_methods.map((method, index) => {
+                  const preview = method.image_url ? getMediaUrl(method.image_url) : "";
+                  return (
+                    <div
+                      key={`pay-${index}`}
+                      className="grid items-center gap-3 rounded-xl border border-[var(--line)] bg-[#f7fbfc] p-3 md:grid-cols-[88px_1fr_auto_auto]"
+                    >
+                      <div className="grid h-14 place-items-center rounded-lg border border-[var(--line)] bg-white px-2">
+                        {preview ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={preview}
+                            alt={method.name || "Payment logo"}
+                            className="max-h-10 max-w-full object-contain"
+                          />
+                        ) : (
+                          <span className="text-[10px] font-semibold text-muted">No image</span>
+                        )}
+                      </div>
+                      <input
+                        className={inputClass}
+                        value={method.name}
+                        onChange={(e) =>
+                          updatePaymentMethod(index, {
+                            ...method,
+                            name: e.target.value,
+                          })
+                        }
+                        placeholder="Payment name (Visa, PayPal…)"
+                      />
+                      <label className="inline-flex h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] bg-white px-3 text-xs font-semibold text-brand-deep hover:border-accent">
+                        {uploadingIndex === index ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Upload className="h-3.5 w-3.5" />
+                        )}
+                        {uploadingIndex === index ? "Uploading…" : "Upload"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={uploadingIndex !== null}
+                          onChange={(e) => {
+                            void uploadPaymentImage(index, e.target.files);
+                            e.target.value = "";
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => removePaymentMethod(index)}
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-red-200 text-red-500"
+                        aria-label="Remove payment method"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </section>
 
