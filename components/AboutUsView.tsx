@@ -141,6 +141,8 @@ export function AboutUsView() {
                   className="aspect-[16/9] w-full"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                   allowFullScreen
+                  loading="eager"
+                  referrerPolicy="strict-origin-when-cross-origin"
                 />
               ) : (
                 <AiImage

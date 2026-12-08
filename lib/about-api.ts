@@ -195,7 +195,14 @@ export function parseYouTubeVideoId(url: string | null | undefined): string | nu
 export function youtubeEmbedSrc(url: string | null | undefined): string | null {
   const id = parseYouTubeVideoId(url);
   if (!id) return null;
-  return `https://www.youtube.com/embed/${id}?rel=0&modestbranding=1`;
+  const params = new URLSearchParams({
+    autoplay: "1",
+    mute: "1",
+    playsinline: "1",
+    rel: "0",
+    modestbranding: "1",
+  });
+  return `https://www.youtube.com/embed/${id}?${params.toString()}`;
 }
 
 export function aboutToPayload(about: AboutSettings): AboutPayload {
