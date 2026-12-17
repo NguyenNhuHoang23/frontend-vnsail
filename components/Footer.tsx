@@ -99,12 +99,9 @@ export function Footer() {
           <a href="/" className="inline-flex flex-col items-center">
             <img
               src="/img/logo.png"
-              alt="VNSAILS"
+              alt="VNSAILS — Vietnam Yachting & Cruises"
               className="h-[96px] w-auto object-contain brightness-0 invert"
             />
-            <span className="mt-1 text-[11px] font-bold tracking-[0.22em] text-white/85 uppercase">
-              Vietnam Yachting & Cruises
-            </span>
           </a>
 
           <nav className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] font-bold tracking-[0.08em] text-white uppercase sm:gap-x-7 sm:text-[13px]">

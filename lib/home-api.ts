@@ -40,10 +40,14 @@ export type HomeSections = {
   specialists?: HomeSectionCopy;
 };
 
+export type HomeHeroMediaType = "image" | "video";
+
 export type HomeSettings = {
   id: number;
   hero_title: string | null;
   hero_image: string | null;
+  hero_media_type: HomeHeroMediaType | string | null;
+  hero_video_url: string | null;
   trust_items: string[];
   sections: HomeSections;
   packages: HomePackageItem[];
@@ -56,6 +60,8 @@ export type HomeSettings = {
 export type HomePayload = {
   hero_title: string;
   hero_image: string | null;
+  hero_media_type: HomeHeroMediaType;
+  hero_video_url: string | null;
   trust_items: string[];
   sections: HomeSections;
   packages: HomePackageItem[];
@@ -98,6 +104,8 @@ export const defaultHomeSettings: HomeSettings = {
   hero_title:
     "Emerald Waters of the Gulf of Tonkin, Booking all cruise with best price here",
   hero_image: "/img/destinationBg32.webp",
+  hero_media_type: "image",
+  hero_video_url: null,
   trust_items: [
     "Money Back Guarantee",
     "Best Price Guaranteed",
@@ -203,6 +211,8 @@ export function homeToPayload(home: HomeSettings): HomePayload {
   return {
     hero_title: home.hero_title || "",
     hero_image: home.hero_image,
+    hero_media_type: home.hero_media_type === "video" ? "video" : "image",
+    hero_video_url: home.hero_video_url || null,
     trust_items: home.trust_items?.length ? [...home.trust_items] : [""],
     sections: {
       best_sellers: { ...(home.sections?.best_sellers || {}) },
@@ -241,6 +251,17 @@ export function homeToPayload(home: HomeSettings): HomePayload {
 
 export async function uploadHomeImages(files: File[]) {
   return uploadTourImages(files, "home");
+}
+
+export async function uploadHomeVideos(files: File[]) {
+  if (!files.length) return [] as string[];
+  const body = new FormData();
+  files.forEach((file) => body.append("videos[]", file));
+  body.append("folder", "home");
+  return adminFetch<{ urls: string[] }>("/admin/uploads/videos", {
+    method: "POST",
+    body,
+  }).then((res) => res.urls);
 }
 
 export async function fetchPublicHome() {

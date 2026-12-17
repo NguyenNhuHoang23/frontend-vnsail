@@ -10,6 +10,7 @@ import {
   homeToPayload,
   updateHome,
   uploadHomeImages,
+  uploadHomeVideos,
   type HomePayload,
   type HomeSectionCopy,
 } from "@/lib/home-api";
@@ -33,6 +34,7 @@ const SECTION_KEYS: { key: keyof HomePayload["sections"]; label: string; hasCta?
 export default function AdminHomePage() {
   const toast = useToast();
   const heroInputRef = useRef<HTMLInputElement>(null);
+  const heroVideoInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<HomePayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -82,13 +84,35 @@ export default function AdminHomePage() {
       const urls = await uploadHomeImages([files[0]]);
       if (urls[0]) {
         patch({ hero_image: urls[0] });
-        toast.success("Image uploaded");
+        toast.success("Hero image uploaded");
       }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
       if (heroInputRef.current) heroInputRef.current.value = "";
+    }
+  };
+
+  const uploadHeroVideo = async (files: FileList | null) => {
+    if (!files?.[0]) return;
+    const file = files[0];
+    if (file.size > 50 * 1024 * 1024) {
+      toast.error("Video must be under 50MB (short clip)");
+      return;
+    }
+    setUploading(true);
+    try {
+      const urls = await uploadHomeVideos([file]);
+      if (urls[0]) {
+        patch({ hero_video_url: urls[0], hero_media_type: "video" });
+        toast.success("Hero video uploaded");
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploading(false);
+      if (heroVideoInputRef.current) heroVideoInputRef.current.value = "";
     }
   };
 
@@ -120,6 +144,8 @@ export default function AdminHomePage() {
       const payload: HomePayload = {
         ...form,
         hero_title: form.hero_title.trim(),
+        hero_media_type: form.hero_media_type === "video" ? "video" : "image",
+        hero_video_url: form.hero_video_url || null,
         trust_items: form.trust_items.map((v) => v.trim()).filter(Boolean),
         packages: form.packages
           .map((p) => ({ title: p.title.trim(), image: p.image }))
@@ -188,7 +214,90 @@ export default function AdminHomePage() {
                   onChange={(e) => patch({ hero_title: e.target.value })}
                 />
               </label>
-              <div className="flex flex-wrap items-start gap-4">
+
+              <div className="mb-4">
+                <p className="mb-1.5 text-sm font-semibold text-brand-deep">Hero background</p>
+                <div className="flex flex-wrap gap-2">
+                  {(
+                    [
+                      { value: "image", label: "Image" },
+                      { value: "video", label: "Short video" },
+                    ] as const
+                  ).map((option) => {
+                    const active = form.hero_media_type === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        onClick={() => patch({ hero_media_type: option.value })}
+                        className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition ${
+                          active
+                            ? "border-accent bg-[#dff3f2] text-accent"
+                            : "border-[var(--line)] text-muted hover:border-accent hover:text-accent"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="mt-2 text-xs text-muted">
+                  Video plays muted on loop as the homepage background. Prefer MP4/WebM under 50MB.
+                </p>
+              </div>
+
+              {form.hero_media_type === "video" ? (
+                <div className="flex flex-wrap items-start gap-4">
+                  <div className="h-36 w-56 overflow-hidden rounded-xl border border-[var(--line)] bg-[#0b1d24]">
+                    {form.hero_video_url ? (
+                      <video
+                        src={homeImageUrl(form.hero_video_url)}
+                        className="h-full w-full object-cover"
+                        muted
+                        playsInline
+                        controls
+                        preload="metadata"
+                      />
+                    ) : (
+                      <div className="grid h-full place-items-center text-xs text-white/70">
+                        No video yet
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => heroVideoInputRef.current?.click()}
+                      className="inline-flex items-center gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-semibold"
+                    >
+                      <Upload className="h-4 w-4" />
+                      {uploading ? "Uploading…" : "Upload short video"}
+                    </button>
+                    {form.hero_video_url ? (
+                      <button
+                        type="button"
+                        onClick={() => patch({ hero_video_url: null })}
+                        className="block text-xs font-semibold text-red-500"
+                      >
+                        Remove video
+                      </button>
+                    ) : null}
+                    <p className="max-w-xs text-xs text-muted">
+                      Optional poster: keep an image uploaded below — used while video loads.
+                    </p>
+                    <input
+                      ref={heroVideoInputRef}
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                      className="hidden"
+                      onChange={(e) => void uploadHeroVideo(e.target.files)}
+                    />
+                  </div>
+                </div>
+              ) : null}
+
+              <div className={`flex flex-wrap items-start gap-4 ${form.hero_media_type === "video" ? "mt-4 border-t border-[var(--line)] pt-4" : ""}`}>
                 <div className="h-36 w-56 overflow-hidden rounded-xl border border-[var(--line)] bg-[#f7fbfc]">
                   {form.hero_image ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -211,7 +320,11 @@ export default function AdminHomePage() {
                     className="inline-flex items-center gap-2 rounded-xl border border-[var(--line)] px-3 py-2 text-sm font-semibold"
                   >
                     <Upload className="h-4 w-4" />
-                    {uploading ? "Uploading…" : "Upload hero image"}
+                    {uploading
+                      ? "Uploading…"
+                      : form.hero_media_type === "video"
+                        ? "Upload poster image"
+                        : "Upload hero image"}
                   </button>
                   {form.hero_image ? (
                     <button

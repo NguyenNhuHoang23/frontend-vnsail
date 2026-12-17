@@ -288,7 +288,7 @@ export function AboutUsView() {
                 <img
                   src="/img/logo.png"
                   alt="VNSAILS"
-                  className="mx-auto h-20 w-auto object-contain"
+                  className="mx-auto h-24 w-auto object-contain"
                 />
                 <p className="mt-4 text-sm text-muted">
                   {about.why?.center_text || "Trusted local experts for Ha Long Bay cruises"}

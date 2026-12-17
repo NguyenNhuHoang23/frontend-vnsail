@@ -62,6 +62,8 @@ export function Hero() {
   const [searchQuery, setSearchQuery] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(false);
   const heroSrc = homeImageUrl(home.hero_image, fallbackHeroImage);
+  const heroVideoSrc = homeImageUrl(home.hero_video_url);
+  const useHeroVideo = home.hero_media_type === "video" && Boolean(heroVideoSrc);
   const heroTitle =
     home.hero_title ||
     "Emerald Waters of the Gulf of Tonkin, Booking all cruise with best price here";
@@ -189,7 +191,22 @@ export function Hero() {
     <section className="relative overflow-hidden">
       <div className="relative min-h-[100svh]">
         <div className="absolute inset-0">
-          <AiImage src={heroSrc} alt="Emerald waters of Ha Long Bay" className="h-full w-full" />
+          {useHeroVideo ? (
+            <video
+              key={heroVideoSrc}
+              className="h-full w-full object-cover"
+              src={heroVideoSrc}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              poster={heroSrc || undefined}
+              aria-label="Emerald waters of Ha Long Bay"
+            />
+          ) : (
+            <AiImage src={heroSrc} alt="Emerald waters of Ha Long Bay" className="h-full w-full" />
+          )}
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(10,45,55,0.45)_0%,rgba(10,45,55,0.22)_42%,rgba(10,45,55,0.42)_100%)]" />
         </div>
 
