@@ -269,10 +269,12 @@ export default function AdminTourDetailPage() {
             </Section>
 
             {(
-              [
-                ["Itinerary 2D1N", tour.itinerary_2d1n],
-                ["Itinerary 3D2N", tour.itinerary_3d2n],
-              ] as const
+              tour.duration === "Day tour"
+                ? ([["Day itinerary", tour.itinerary_2d1n]] as const)
+                : ([
+                    ["Itinerary 2D1N", tour.itinerary_2d1n],
+                    ["Itinerary 3D2N", tour.itinerary_3d2n],
+                  ] as const)
             ).map(([title, days]) => (
               <Section key={title} title={title}>
                 {(days?.length || 0) === 0 ? (

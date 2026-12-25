@@ -542,10 +542,12 @@ export function TourForm({ initial, submitLabel, onSubmit }: Props) {
       </section>
 
       {(
-        [
-          ["itinerary_2d1n", "Itinerary 2D1N"],
-          ["itinerary_3d2n", "Itinerary 3D2N"],
-        ] as const
+        form.duration === "Day tour"
+          ? ([["itinerary_2d1n", "Day itinerary"]] as const)
+          : ([
+              ["itinerary_2d1n", "Itinerary 2D1N"],
+              ["itinerary_3d2n", "Itinerary 3D2N"],
+            ] as const)
       ).map(([key, title]) => (
         <section
           key={key}

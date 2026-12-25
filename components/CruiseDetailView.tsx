@@ -94,8 +94,77 @@ function formatPaxLabel(adult: number, child: number, infant: number) {
   return `${adultLabel} - ${child} Child - ${infant} Infant`;
 }
 
+/** Adults + children pay; infants (0–4) are free. */
+function payingPassengerCount(pax: PaxCounts) {
+  return Math.max(0, pax.adult + pax.child);
+}
+
+/**
+ * Room prices are USD per person. Total follows paying guests, not room count.
+ * Extra guests beyond booked room capacity still pay the selected cabin rate.
+ */
+function calculatePerPersonTotal(
+  rooms: { id: string; price: number; pax: number }[],
+  roomQty: Record<string, number>,
+  payingPax: number,
+  fallbackPrice: number,
+) {
+  if (payingPax < 1) return 0;
+
+  const selected = rooms.filter((room) => (roomQty[room.id] ?? 0) > 0);
+  if (selected.length === 0) {
+    return Math.max(0, fallbackPrice) * payingPax;
+  }
+
+  let remaining = payingPax;
+  let total = 0;
+  let lastPrice = fallbackPrice;
+
+  for (const room of selected) {
+    const qty = roomQty[room.id] ?? 0;
+    const slots = qty * Math.max(1, room.pax);
+    const charged = Math.min(remaining, slots);
+    total += charged * room.price;
+    remaining -= charged;
+    lastPrice = room.price;
+  }
+
+  if (remaining > 0) {
+    total += remaining * lastPrice;
+  }
+
+  return total;
+}
+
 function isValidEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+function isValidPhone(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  if (!/^[+\d][\d\s().-]*$/.test(trimmed)) return false;
+  const digits = trimmed.replace(/\D/g, "");
+  return digits.length >= 8 && digits.length <= 15;
+}
+
+function phoneFieldError(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return "Please enter your phone number";
+  if (!isValidPhone(trimmed)) return "Please enter a valid phone number";
+  return "";
+}
+
+function todayLocalISO() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function isPastDate(value: string) {
+  return Boolean(value) && value < todayLocalISO();
 }
 
 const initialPaxCounts: PaxCounts = { adult: 2, child: 0, infant: 0 };
@@ -120,7 +189,7 @@ const contactErrorMessages: Record<ContactField, string> = {
   name: "Please enter your name",
   pax: "Please select number of passengers",
   email: "Please enter a valid email",
-  phone: "Please enter your phone number",
+  phone: "Please enter a valid phone number",
   pickup: "Please select pick up location",
   departureDate: "Please select departure date",
   pickupBus: "Please select bus / time",
@@ -148,6 +217,7 @@ export function CruiseDetailView({ cruise, related }: Props) {
   const [stepsPinned, setStepsPinned] = useState(false);
   const [submittingBooking, setSubmittingBooking] = useState(false);
   const [submittingAction, setSubmittingAction] = useState<"pay" | "check" | null>(null);
+  const [minBookingDate, setMinBookingDate] = useState("");
   const [bookingError, setBookingError] = useState("");
   const [checkSuccess, setCheckSuccess] = useState("");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
@@ -177,8 +247,54 @@ export function CruiseDetailView({ cruise, related }: Props) {
     updateContactField("pax", formatPaxLabel(next.adult, next.child, next.infant));
   };
 
+  const dateFieldError = (field: "departureDate" | "endDate", value: string, departureDate: string) => {
+    if (!value) return contactErrorMessages[field];
+    if (isPastDate(value)) {
+      return field === "departureDate"
+        ? "Departure date must be today or later"
+        : "End date must be today or later";
+    }
+    if (field === "endDate" && departureDate && value < departureDate) {
+      return "End date must be on or after the departure date";
+    }
+    return "";
+  };
+
   const updateContactField = <K extends keyof ContactForm>(key: K, value: ContactForm[K]) => {
     setContactForm((prev) => ({ ...prev, [key]: value }));
+    if (key === "phone") {
+      const phoneValue = String(value);
+      setContactErrors((prev) => {
+        const next = { ...prev };
+        if (!phoneValue.trim()) {
+          if (prev.phone) next.phone = "Please enter your phone number";
+          else delete next.phone;
+        } else {
+          const error = phoneFieldError(phoneValue);
+          if (error) next.phone = error;
+          else delete next.phone;
+        }
+        return next;
+      });
+      return;
+    }
+    if (key === "departureDate" || key === "endDate") {
+      const departureDate = key === "departureDate" ? String(value) : contactForm.departureDate;
+      const endDate = key === "endDate" ? String(value) : contactForm.endDate;
+      setContactErrors((prev) => {
+        const next = { ...prev };
+        const departureError = departureDate
+          ? dateFieldError("departureDate", departureDate, departureDate)
+          : "";
+        const endError = endDate ? dateFieldError("endDate", endDate, departureDate) : "";
+        if (departureError) next.departureDate = departureError;
+        else delete next.departureDate;
+        if (endError) next.endDate = endError;
+        else delete next.endDate;
+        return next;
+      });
+      return;
+    }
     if (key !== "messenger" && contactErrors[key as ContactField]) {
       setContactErrors((prev) => {
         const next = { ...prev };
@@ -186,6 +302,16 @@ export function CruiseDetailView({ cruise, related }: Props) {
         return next;
       });
     }
+  };
+
+  const validatePhoneOnBlur = () => {
+    const error = phoneFieldError(contactForm.phone);
+    setContactErrors((prev) => {
+      const next = { ...prev };
+      if (error) next.phone = error;
+      else delete next.phone;
+      return next;
+    });
   };
 
   const validateContactForm = () => {
@@ -197,8 +323,18 @@ export function CruiseDetailView({ cruise, related }: Props) {
         if (!value || !isValidEmail(value)) nextErrors.email = contactErrorMessages.email;
         continue;
       }
+      if (field === "phone") {
+        const phoneError = phoneFieldError(value);
+        if (phoneError) nextErrors.phone = phoneError;
+        continue;
+      }
       if (field === "pax") {
         if (paxCounts.adult < 1) nextErrors.pax = contactErrorMessages.pax;
+        continue;
+      }
+      if (field === "departureDate" || field === "endDate") {
+        const dateError = dateFieldError(field, value, contactForm.departureDate.trim());
+        if (dateError) nextErrors[field] = dateError;
         continue;
       }
       if (!value) nextErrors[field] = contactErrorMessages[field];
@@ -226,18 +362,26 @@ export function CruiseDetailView({ cruise, related }: Props) {
     return true;
   };
 
-  const itinerary = tourOption === "2d1n" ? cruise.itinerary2d1n : cruise.itinerary3d2n;
+  const isDayTour = cruise.duration === "Day tour";
+  const itinerary = isDayTour
+    ? cruise.itinerary2d1n
+    : tourOption === "2d1n"
+      ? cruise.itinerary2d1n
+      : cruise.itinerary3d2n;
   const filteredRooms = useMemo(
     () => cruise.rooms.filter((r) => r.pax === roomPaxFilter),
     [cruise.rooms, roomPaxFilter],
   );
   const room = cruise.rooms.find((r) => r.id === selectedRoom) ?? cruise.rooms[0];
+  const payingPax = payingPassengerCount(paxCounts);
   const selectedRoomsTotal = useMemo(() => {
-    return cruise.rooms.reduce((sum, r) => {
-      const qty = roomQty[r.id] ?? 0;
-      return sum + qty * r.price;
-    }, 0);
-  }, [cruise.rooms, roomQty]);
+    return calculatePerPersonTotal(
+      cruise.rooms,
+      roomQty,
+      payingPax,
+      room?.price || cruise.price || 0,
+    );
+  }, [cruise.rooms, cruise.price, room?.price, roomQty, payingPax]);
   const gallery = useMemo(
     () =>
       gallerySeeds.map((i) =>
@@ -248,6 +392,10 @@ export function CruiseDetailView({ cruise, related }: Props) {
       ),
     [cruise],
   );
+
+  useEffect(() => {
+    setMinBookingDate(todayLocalISO());
+  }, []);
 
   useEffect(() => {
     const sentinel = bookingSentinelRef.current;
@@ -357,8 +505,12 @@ export function CruiseDetailView({ cruise, related }: Props) {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const tourLabel = tourOption === "2d1n" ? "2 Days 1 Night" : "3 Days 2 Nights";
-  const totalPrice = selectedRoomsTotal || room?.price || cruise.price || 0;
+  const tourLabel = isDayTour
+    ? "Day tour"
+    : tourOption === "2d1n"
+      ? "2 Days 1 Night"
+      : "3 Days 2 Nights";
+  const totalPrice = selectedRoomsTotal;
   const availableSeats = cruise.available_seats ?? 0;
   const seatsNeeded = paxCounts.adult + paxCounts.child;
   const tourClosed = availableSeats <= 0;
@@ -849,35 +1001,44 @@ export function CruiseDetailView({ cruise, related }: Props) {
                     Choose your tour
                   </h2>
                   <div className="flex flex-wrap gap-3">
-                    {(
-                      [
-                        ["2d1n", "2 Days 1 Night"],
-                        ["3d2n", "3 Days 2 Nights"],
-                      ] as const
-                    ).map(([key, label]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => {
-                          setTourOption(key);
-                          setBookingStep(1);
-                        }}
-                        className={`inline-flex items-center gap-2 text-sm font-semibold ${
-                          tourOption === key ? "text-accent" : "text-muted"
-                        }`}
-                      >
-                        <span
-                          className={`grid h-5 w-5 place-items-center rounded-full border-2 ${
-                            tourOption === key
-                              ? "border-accent bg-accent text-white"
-                              : "border-[#c5ced3]"
+                    {isDayTour ? (
+                      <span className="inline-flex items-center gap-2 text-sm font-semibold text-accent">
+                        <span className="grid h-5 w-5 place-items-center rounded-full border-2 border-accent bg-accent text-white">
+                          <Check className="h-3 w-3" strokeWidth={3} />
+                        </span>
+                        Day tour
+                      </span>
+                    ) : (
+                      (
+                        [
+                          ["2d1n", "2 Days 1 Night"],
+                          ["3d2n", "3 Days 2 Nights"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            setTourOption(key);
+                            setBookingStep(1);
+                          }}
+                          className={`inline-flex items-center gap-2 text-sm font-semibold ${
+                            tourOption === key ? "text-accent" : "text-muted"
                           }`}
                         >
-                          {tourOption === key && <Check className="h-3 w-3" strokeWidth={3} />}
-                        </span>
-                        {label}
-                      </button>
-                    ))}
+                          <span
+                            className={`grid h-5 w-5 place-items-center rounded-full border-2 ${
+                              tourOption === key
+                                ? "border-accent bg-accent text-white"
+                                : "border-[#c5ced3]"
+                            }`}
+                          >
+                            {tourOption === key && <Check className="h-3 w-3" strokeWidth={3} />}
+                          </span>
+                          {label}
+                        </button>
+                      ))
+                    )}
                   </div>
                 </div>
                 <div className="space-y-4 p-5 sm:p-6">
@@ -1232,8 +1393,12 @@ export function CruiseDetailView({ cruise, related }: Props) {
                       </span>
                       <input
                         name="phone"
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
                         value={contactForm.phone}
                         onChange={(e) => updateContactField("phone", e.target.value)}
+                        onBlur={validatePhoneOnBlur}
                         placeholder="Eg. 928-338-843"
                         aria-invalid={Boolean(contactErrors.phone)}
                         className={`h-11 w-full rounded-lg border bg-white px-3 outline-none focus:border-accent ${
@@ -1282,6 +1447,7 @@ export function CruiseDetailView({ cruise, related }: Props) {
                         <input
                           name="departureDate"
                           type="date"
+                          min={minBookingDate || undefined}
                           value={contactForm.departureDate}
                           onChange={(e) => updateContactField("departureDate", e.target.value)}
                           aria-invalid={Boolean(contactErrors.departureDate)}
@@ -1389,6 +1555,13 @@ export function CruiseDetailView({ cruise, related }: Props) {
                         <input
                           name="endDate"
                           type="date"
+                          min={
+                            contactForm.departureDate &&
+                            minBookingDate &&
+                            contactForm.departureDate > minBookingDate
+                              ? contactForm.departureDate
+                              : minBookingDate || undefined
+                          }
                           value={contactForm.endDate}
                           onChange={(e) => updateContactField("endDate", e.target.value)}
                           aria-invalid={Boolean(contactErrors.endDate)}
@@ -1552,7 +1725,7 @@ export function CruiseDetailView({ cruise, related }: Props) {
                               {roomQty[r.id]}× {r.name}
                             </span>
                             <span className="font-bold text-accent">
-                              {r.price * (roomQty[r.id] ?? 0)}$
+                              {r.price}$/pax
                             </span>
                           </div>
                         ))
@@ -1597,6 +1770,10 @@ export function CruiseDetailView({ cruise, related }: Props) {
                 <div className="rounded-xl bg-[#e6f4f1] px-4 py-3 text-center">
                   <p className="text-sm font-bold text-[#1c2b33]">
                     Total about ${totalPrice || 0}
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    {payingPax} paying {payingPax === 1 ? "guest" : "guests"} × USD per person
+                    {paxCounts.infant > 0 ? " · infants free" : ""}
                   </p>
                 </div>
 

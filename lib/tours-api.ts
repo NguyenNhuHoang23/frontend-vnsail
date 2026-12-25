@@ -96,6 +96,35 @@ export function tourCoverSrc(tour: Pick<CatalogTour, "cover_image" | "prompt" | 
   return null;
 }
 
+export function defaultDayTourItinerary(bay: string): ItineraryDay[] {
+  const place = bay.trim() || "the bay";
+  return [
+    {
+      title: `DAY TOUR: HANOI - ${place.toUpperCase()}`,
+      items: [
+        "07:45-08:30 | Our bus will pick you up from your hotel in Hanoi Old Quarters.",
+        "11:45 – 12:00 | Boarding – enjoy welcome drink, cruise briefing and safety instructions.",
+        "12:30 – 13:30 | Lunch while cruising towards the bay.",
+        `13:30 – 15:30 | Cruise through quiet scenic areas of ${place}.`,
+        "15:30 | Visit a renowned cave, or join kayaking / swimming if weather permits.",
+        "16:30 | Return to the pier and wait for transfer back.",
+        "20:00 – 20:30 | Drop-off at your hotel in Hanoi Old Quarters.",
+      ],
+    },
+  ];
+}
+
+export function normalizeDayTourItinerary(
+  duration: string | undefined,
+  bay: string,
+  itinerary: ItineraryDay[],
+): ItineraryDay[] {
+  if (duration !== "Day tour") return itinerary;
+  const overnight = itinerary.some((day) => /DAY\s*[2-9]/i.test(day.title)) || itinerary.length > 1;
+  if (!overnight && itinerary.length === 1) return itinerary;
+  return defaultDayTourItinerary(bay);
+}
+
 function asItinerary(value: unknown): ItineraryDay[] {
   if (!Array.isArray(value)) return [];
   return value
@@ -151,8 +180,12 @@ export function mapPublicTourToDetail(tour: PublicTour): DetailTour {
     included: asStringArray(tour.included),
     excluded: asStringArray(tour.excluded),
     facilities: asStringArray(tour.facilities),
-    itinerary2d1n: asItinerary(tour.itinerary_2d1n),
-    itinerary3d2n: asItinerary(tour.itinerary_3d2n),
+    itinerary2d1n: normalizeDayTourItinerary(
+      base.duration,
+      tour.bay,
+      asItinerary(tour.itinerary_2d1n),
+    ),
+    itinerary3d2n: base.duration === "Day tour" ? [] : asItinerary(tour.itinerary_3d2n),
     rooms: asRooms(tour.rooms),
     faqs: asFaqs(tour.faqs),
     cover_image: tour.cover_image || null,
